@@ -53,7 +53,7 @@ import type {
   GameState,
   PowerUpKind,
 } from "@/src/game/types";
-import { useProfile } from "@/src/state/profile";
+import { LEADERBOARD_MAX, todayKey, useProfile } from "@/src/state/profile";
 import { colors, fonts, radii, shadows, spacing } from "@/src/theme";
 
 const OPPOSITE: Record<Direction, Direction> = {
@@ -376,11 +376,19 @@ export default function GameScreen() {
           coinBonus += a.reward;
         }
       });
+      // Splice this run into the local Top-N leaderboard (only if > 0).
+      let newLeaderboard = p.leaderboard;
+      if (s.score > 0) {
+        newLeaderboard = [...p.leaderboard, { score: s.score, date: todayKey() }]
+          .sort((a, b) => b.score - a.score)
+          .slice(0, LEADERBOARD_MAX);
+      }
       return {
         ...p,
         coins: p.coins + s.coinsEarned + coinBonus,
         stats: { ...newStats, totalCoinsEarned: newStats.totalCoinsEarned + coinBonus },
         achievementsClaimed: [...p.achievementsClaimed, ...newlyClaimed],
+        leaderboard: newLeaderboard,
       };
     });
   }, [update]);

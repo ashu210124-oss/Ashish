@@ -60,6 +60,13 @@ All player state is local (AsyncStorage via `@/src/utils/storage`). No backend, 
 | powerup_25     | 25 power-ups total  | 100 |
 | veteran        | 50 games played     | 150 |
 
+## Local Leaderboard (Top 10)
+- Persisted on `profile.leaderboard` as `{ score, date: 'YYYY-MM-DD' }[]`
+- Updated when a session is finalized (Play Again / Quit), only if `score > 0`
+- Sorted descending, capped at `LEADERBOARD_MAX = 10`
+- Surfaced on the Stats screen with rank bubble (#1 in accent), score in display type, date in `MMM DD`
+- Empty state: trophy icon + "No runs logged yet" copy
+
 ## Controls
 - Pan gesture (react-native-gesture-handler) — any swipe over the board
 - Optional 4-button D-pad (hidden via "Hide on-screen D-pad" setting)

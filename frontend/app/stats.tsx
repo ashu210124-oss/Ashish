@@ -1,4 +1,5 @@
-// Statistics screen — bento grid of player metrics.
+// Statistics screen — bento grid of player metrics + local Top 10 leaderboard.
+import { Ionicons } from "@expo/vector-icons";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -41,9 +42,58 @@ export default function StatsScreen() {
             testID="stat-skins-card"
           />
         </View>
+
+        {/* Top 10 leaderboard */}
+        <Text style={styles.section}>TOP SCORES</Text>
+        <View style={styles.leaderboard} testID="leaderboard">
+          {profile.leaderboard.length === 0 ? (
+            <View style={styles.empty} testID="leaderboard-empty">
+              <Ionicons name="trophy-outline" size={28} color={colors.inkSoft} />
+              <Text style={styles.emptyTitle}>No runs logged yet</Text>
+              <Text style={styles.emptyBody}>
+                Finish a game with a score above zero to claim a slot.
+              </Text>
+            </View>
+          ) : (
+            profile.leaderboard.map((entry, i) => (
+              <View
+                key={`${entry.score}-${entry.date}-${i}`}
+                style={[styles.lbRow, i === 0 && styles.lbRowTop]}
+                testID={`leaderboard-entry-${i + 1}`}
+              >
+                <View
+                  style={[
+                    styles.rankBubble,
+                    i === 0 && styles.rankBubbleTop,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.rankText,
+                      i === 0 && styles.rankTextTop,
+                    ]}
+                  >
+                    {i + 1}
+                  </Text>
+                </View>
+                <Text style={styles.lbScore}>{entry.score}</Text>
+                <Text style={styles.lbDate}>{formatDate(entry.date)}</Text>
+              </View>
+            ))
+          )}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
+}
+
+function formatDate(iso: string): string {
+  // Display "MMM DD" (no year) to keep rows tight; iso is "YYYY-MM-DD".
+  const parts = iso.split("-");
+  if (parts.length !== 3) return iso;
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const m = months[Number(parts[1]) - 1] ?? "?";
+  return `${m} ${Number(parts[2])}`;
 }
 
 function Stat({
@@ -113,5 +163,78 @@ const styles = StyleSheet.create({
     color: colors.ink,
     fontWeight: "700",
     letterSpacing: -0.8,
+  },
+  section: {
+    fontFamily: fonts.sans,
+    fontSize: 11,
+    color: colors.inkMuted,
+    fontWeight: "700",
+    letterSpacing: 1.6,
+    marginTop: spacing.md,
+    marginLeft: spacing.xs,
+  },
+  leaderboard: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    paddingHorizontal: spacing.md,
+    ...shadows.icon,
+  },
+  empty: {
+    alignItems: "center",
+    paddingVertical: spacing.xl,
+    gap: 6,
+  },
+  emptyTitle: {
+    fontFamily: fonts.display,
+    fontSize: 18,
+    color: colors.ink,
+    marginTop: spacing.xs,
+    fontWeight: "600",
+  },
+  emptyBody: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    color: colors.inkMuted,
+    textAlign: "center",
+    paddingHorizontal: spacing.lg,
+  },
+  lbRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: spacing.sm + 4,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    gap: spacing.md,
+  },
+  lbRowTop: { borderBottomColor: colors.border },
+  rankBubble: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.board,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  rankBubbleTop: { backgroundColor: colors.accent },
+  rankText: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    fontWeight: "700",
+    color: colors.ink,
+  },
+  rankTextTop: { color: colors.inverse },
+  lbScore: {
+    flex: 1,
+    fontFamily: fonts.display,
+    fontSize: 22,
+    color: colors.ink,
+    fontWeight: "700",
+    letterSpacing: -0.4,
+  },
+  lbDate: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    color: colors.inkMuted,
+    fontWeight: "500",
   },
 });

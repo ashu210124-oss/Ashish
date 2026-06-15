@@ -28,6 +28,13 @@ export interface Stats {
   totalCoinsEarned: number;
 }
 
+export interface LeaderboardEntry {
+  score: number;
+  date: string; // ISO date "YYYY-MM-DD"
+}
+
+export const LEADERBOARD_MAX = 10;
+
 export interface Profile {
   coins: number;
   selectedSkin: string;
@@ -35,6 +42,7 @@ export interface Profile {
   stats: Stats;
   achievementsClaimed: string[];
   dailyRewardLast: string | null; // ISO date "YYYY-MM-DD"
+  leaderboard: LeaderboardEntry[]; // sorted desc by score, length <= LEADERBOARD_MAX
   settings: Settings;
 }
 
@@ -52,6 +60,7 @@ const DEFAULT_PROFILE: Profile = {
   },
   achievementsClaimed: [],
   dailyRewardLast: null,
+  leaderboard: [],
   settings: {
     soundOn: true,
     musicOn: true,
@@ -93,6 +102,7 @@ async function hydrate(): Promise<void> {
         ownedSkins: parsed.ownedSkins ?? DEFAULT_PROFILE.ownedSkins,
         achievementsClaimed:
           parsed.achievementsClaimed ?? DEFAULT_PROFILE.achievementsClaimed,
+        leaderboard: parsed.leaderboard ?? DEFAULT_PROFILE.leaderboard,
       };
     } catch {
       current = DEFAULT_PROFILE;
