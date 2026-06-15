@@ -82,6 +82,7 @@ function makeInitialState(): GameState {
     coinsEarned: 0,
     alive: true,
     paused: false,
+    started: false,
     shieldCharges: 0,
     doubleUntil: 0,
     speedMultiplier: 1,
@@ -148,6 +149,9 @@ export default function GameScreen() {
   const [view, setView] = useState<GameState>(stateRef.current);
   const tickHandle = useRef<ReturnType<typeof setTimeout> | null>(null);
   const finalizedRef = useRef(false); // ensure we update profile only once on death
+  // Forward-ref to scheduleTick so setDirection can kick off the loop on the
+  // very first input without recreating callbacks (avoids dependency cycles).
+  const scheduleTickRef = useRef<() => void>(() => undefined);
 
   const haptic = useCallback(
     (style: "light" | "medium" | "heavy" | "success" | "error") => {
@@ -171,6 +175,14 @@ export default function GameScreen() {
   const setDirection = useCallback((dir: Direction) => {
     const s = stateRef.current;
     if (!s.alive || s.paused) return;
+    if (!s.started) {
+      s.started = true;
+      s.nextDirection = dir;
+      s.direction = dir;
+      setView({ ...s });
+      scheduleTickRef.current();
+      return;
+    }
     if (dir === OPPOSITE[s.direction]) return;
     if (dir === s.direction) return;
     s.nextDirection = dir;
@@ -190,7 +202,7 @@ export default function GameScreen() {
 
   const tick = useCallback(() => {
     const s = stateRef.current;
-    if (!s.alive || s.paused) return;
+    if (!s.alive || s.paused || !s.started) return;
 
     const now = Date.now();
 
@@ -298,12 +310,16 @@ export default function GameScreen() {
   const scheduleTick = useCallback(() => {
     if (tickHandle.current) clearTimeout(tickHandle.current);
     const s = stateRef.current;
-    if (!s.alive || s.paused) return;
+    if (!s.alive || s.paused || !s.started) return;
     tickHandle.current = setTimeout(() => {
       tick();
       scheduleTick();
     }, computeInterval());
   }, [computeInterval, tick]);
+
+  // Keep ref in sync so non-memoized callers (e.g. setDirection) can reach the
+  // latest scheduleTick without dragging React deps around.
+  scheduleTickRef.current = scheduleTick;
 
   // Start loop on mount; clear on unmount.
   useEffect(() => {
@@ -516,6 +532,14 @@ export default function GameScreen() {
                   },
                 ]}
               />
+            ) : null}
+
+            {/* Ready overlay — shown until first direction input */}
+            {!view.started && view.alive ? (
+              <View pointerEvents="none" style={styles.readyOverlay} testID="game-ready-overlay">
+                <Text style={styles.readyTitle}>Ready</Text>
+                <Text style={styles.readyBody}>Swipe or tap a direction to begin.</Text>
+              </View>
             ) : null}
           </View>
         </GestureDetector>
@@ -779,6 +803,27 @@ const styles = StyleSheet.create({
     position: "absolute",
     borderWidth: 2,
     borderColor: POWERUP_META.shield.color,
+  },
+  readyOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(249, 248, 246, 0.78)",
+    gap: spacing.sm,
+  },
+  readyTitle: {
+    fontFamily: fonts.display,
+    fontSize: 44,
+    color: colors.ink,
+    fontWeight: "700",
+    letterSpacing: -1.5,
+  },
+  readyBody: {
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    color: colors.inkMuted,
+    paddingHorizontal: spacing.lg,
+    textAlign: "center",
   },
   dpadWrap: {
     alignItems: "center",

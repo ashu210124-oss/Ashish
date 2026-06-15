@@ -24,6 +24,7 @@ export interface GameState {
   coinsEarned: number;
   alive: boolean;
   paused: boolean;
+  started: boolean; // false until first user input or grace timer fires
   shieldCharges: number;
   doubleUntil: number; // 0 = inactive, else ms timestamp
   speedMultiplier: number; // 1 default, >1 boost, <1 slow
