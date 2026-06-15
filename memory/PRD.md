@@ -29,6 +29,17 @@ All player state is local (AsyncStorage via `@/src/utils/storage`). No backend, 
 - **Double**  2× points for 8 s
 - **Shield**  +1 absorb charge (wall hit wraps; body hit skips tick)
 
+## Continue / Revive
+- One-shot per session, costs **25 coins** (`REVIVE_COST` in `src/game/constants.ts`)
+- Only shown on the game-over overlay when `coins >= 25` and the player hasn't revived this session
+- On revive: deducts coins, restores `alive`, returns to "Ready" so the player can re-orient, grants a free Shield charge as a soft landing
+- Stats are committed only on "Play Again" / "Quit to menu" — revives never double-count
+
+## Motion
+- Reanimated layout entrances on Home: title block, CTA, and staggered menu icons
+- Coin chip uses a sequence scale-pulse any time the player's coin balance changes
+- Game-over / pause modals fade in via the native Modal animation
+
 ## Economy & Persistence
 - 1 coin per food, 5 coins per power-up, achievement rewards 20–150 coins
 - Daily reward: +50 coins, once per calendar day (`YYYY-MM-DD` key)

@@ -31,6 +31,7 @@ export interface GameState {
   speedEffectUntil: number;
   foodEaten: number;
   powerupsCollected: number;
+  revived: boolean; // true after using the one-shot continue this session
 }
 
 export interface Skin {

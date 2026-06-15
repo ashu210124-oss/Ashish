@@ -1,10 +1,14 @@
 // Home / main menu screen. Premium minimal layout with a giant serif "SNAKE"
 // title, high score subtitle, primary Play CTA, daily reward chip, and a
 // row of secondary icon buttons leading to Shop / Achievements / Stats / Settings.
+//
+// Motion: spring/fade entrance for the title block, CTA, and menu items via
+// react-native-reanimated layout animations. The coin chip pulses any time
+// the underlying coin balance changes (purchases, daily reward, end-of-game).
 
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Modal,
   Pressable,
@@ -14,6 +18,15 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Animated, {
+  FadeIn,
+  FadeInDown,
+  FadeInUp,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 
 import { Button } from "@/src/components/Button";
@@ -52,11 +65,11 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Top row: coins + daily reward */}
-        <View style={styles.topRow}>
-          <View style={styles.coinChip} testID="home-coins-chip">
-            <View style={[styles.coinDot, { backgroundColor: colors.coin }]} />
-            <Text style={styles.coinText}>{profile.coins}</Text>
-          </View>
+        <Animated.View
+          entering={FadeIn.duration(420)}
+          style={styles.topRow}
+        >
+          <CoinChip value={profile.coins} testID="home-coins-chip" />
 
           <Pressable
             testID="home-daily-reward-button"
@@ -81,10 +94,13 @@ export default function HomeScreen() {
               {canClaim ? "Daily Reward" : "Claimed"}
             </Text>
           </Pressable>
-        </View>
+        </Animated.View>
 
         {/* Title block */}
-        <View style={styles.titleBlock}>
+        <Animated.View
+          entering={FadeInDown.duration(620).delay(120)}
+          style={styles.titleBlock}
+        >
           <Text style={styles.eyebrow}>PREMIUM EDITION</Text>
           <Text style={styles.title} testID="home-title">
             Snake
@@ -115,42 +131,49 @@ export default function HomeScreen() {
           <Text style={styles.subtitle} testID="home-high-score">
             High Score · {profile.stats.highestScore}
           </Text>
-        </View>
+        </Animated.View>
 
         {/* CTA */}
-        <View style={styles.ctaWrap}>
+        <Animated.View
+          entering={FadeInUp.duration(500).delay(280)}
+          style={styles.ctaWrap}
+        >
           <Button
             testID="home-play-button"
             label="Play"
             onPress={() => router.push("/game")}
             leading={<Ionicons name="play" size={20} color={colors.inverse} />}
           />
-        </View>
+        </Animated.View>
 
-        {/* Menu icons */}
+        {/* Menu icons — staggered entrance */}
         <View style={styles.menuRow}>
           <MenuItem
             testID="home-shop-button"
             icon="pricetag-outline"
             label="Shop"
+            delay={420}
             onPress={() => router.push("/shop")}
           />
           <MenuItem
             testID="home-achievements-button"
             icon="trophy-outline"
             label="Achievements"
+            delay={500}
             onPress={() => router.push("/achievements")}
           />
           <MenuItem
             testID="home-stats-button"
             icon="stats-chart-outline"
             label="Stats"
+            delay={580}
             onPress={() => router.push("/stats")}
           />
           <MenuItem
             testID="home-settings-button"
             icon="settings-outline"
             label="Settings"
+            delay={660}
             onPress={() => router.push("/settings")}
           />
         </View>
@@ -197,22 +220,55 @@ export default function HomeScreen() {
   );
 }
 
+// --- Subcomponents ---------------------------------------------------------
+
+function CoinChip({ value, testID }: { value: number; testID: string }) {
+  const scale = useSharedValue(1);
+  const prevRef = useRef(value);
+
+  useEffect(() => {
+    if (prevRef.current !== value) {
+      scale.value = withSequence(
+        withTiming(1.18, { duration: 140 }),
+        withTiming(1, { duration: 220 }),
+      );
+      prevRef.current = value;
+    }
+  }, [value, scale]);
+
+  const animStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  return (
+    <Animated.View style={[styles.coinChip, animStyle]} testID={testID}>
+      <View style={[styles.coinDot, { backgroundColor: colors.coin }]} />
+      <Text style={styles.coinText}>{value}</Text>
+    </Animated.View>
+  );
+}
+
 function MenuItem({
   icon,
   label,
   onPress,
   testID,
+  delay,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
   onPress: () => void;
   testID: string;
+  delay: number;
 }) {
   return (
-    <View style={styles.menuItem}>
+    <Animated.View
+      entering={FadeInUp.duration(500).delay(delay)}
+      style={styles.menuItem}
+    >
       <IconButton testID={testID} icon={icon} onPress={onPress} size={56} />
       <Text style={styles.menuLabel}>{label}</Text>
-    </View>
+    </Animated.View>
   );
 }
 

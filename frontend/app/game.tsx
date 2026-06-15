@@ -42,6 +42,7 @@ import {
   POWERUP_META,
   POWERUP_SPAWN_CHANCE_PER_TICK,
   PROGRESSIVE_SPEED,
+  REVIVE_COST,
   ROWS,
   SKINS,
 } from "@/src/game/constants";
@@ -89,6 +90,7 @@ function makeInitialState(): GameState {
     speedEffectUntil: 0,
     foodEaten: 0,
     powerupsCollected: 0,
+    revived: false,
   };
 }
 
@@ -344,21 +346,26 @@ export default function GameScreen() {
     }, [scheduleTick]),
   );
 
-  // Finalize the game when snake dies — update profile stats + achievements.
-  useEffect(() => {
-    if (view.alive || finalizedRef.current) return;
+  // Finalize a game session — commit accumulated stats + auto-claim
+  // achievements. Idempotent (guarded by finalizedRef). Called from the
+  // explicit "Play Again" / "Home" actions, NOT from death itself, so that
+  // a revive can extend the same session without double-counting.
+  const finalize = useCallback(() => {
+    if (finalizedRef.current) return;
+    const s = stateRef.current;
+    // No-op if the player never even started — avoid logging empty sessions.
+    if (!s.started && s.score === 0 && s.foodEaten === 0) return;
     finalizedRef.current = true;
 
     update((p) => {
       const newStats = {
         gamesPlayed: p.stats.gamesPlayed + 1,
-        totalScore: p.stats.totalScore + view.score,
-        highestScore: Math.max(p.stats.highestScore, view.score),
-        totalFood: p.stats.totalFood + view.foodEaten,
-        totalPowerups: p.stats.totalPowerups + view.powerupsCollected,
-        totalCoinsEarned: p.stats.totalCoinsEarned + view.coinsEarned,
+        totalScore: p.stats.totalScore + s.score,
+        highestScore: Math.max(p.stats.highestScore, s.score),
+        totalFood: p.stats.totalFood + s.foodEaten,
+        totalPowerups: p.stats.totalPowerups + s.powerupsCollected,
+        totalCoinsEarned: p.stats.totalCoinsEarned + s.coinsEarned,
       };
-      // Auto-claim achievements whose target the new stats now meet.
       const newlyClaimed: string[] = [];
       let coinBonus = 0;
       ACHIEVEMENTS.forEach((a) => {
@@ -371,12 +378,12 @@ export default function GameScreen() {
       });
       return {
         ...p,
-        coins: p.coins + view.coinsEarned + coinBonus,
+        coins: p.coins + s.coinsEarned + coinBonus,
         stats: { ...newStats, totalCoinsEarned: newStats.totalCoinsEarned + coinBonus },
         achievementsClaimed: [...p.achievementsClaimed, ...newlyClaimed],
       };
     });
-  }, [view.alive, view.score, view.foodEaten, view.powerupsCollected, view.coinsEarned, update]);
+  }, [update]);
 
   // --- Controls ------------------------------------------------------------
   const panGesture = useMemo(
@@ -405,16 +412,34 @@ export default function GameScreen() {
 
   const restart = useCallback(() => {
     if (tickHandle.current) clearTimeout(tickHandle.current);
+    finalize();
     stateRef.current = makeInitialState();
     finalizedRef.current = false;
     setView(stateRef.current);
     scheduleTick();
-  }, [scheduleTick]);
+  }, [scheduleTick, finalize]);
 
   const goHome = useCallback(() => {
     if (tickHandle.current) clearTimeout(tickHandle.current);
+    finalize();
     router.replace("/");
-  }, [router]);
+  }, [router, finalize]);
+
+  // One-shot revive — costs REVIVE_COST coins, granted at most once per
+  // session and only when the player can afford it. Does NOT commit the
+  // current session's stats; play continues until the next death.
+  const revive = useCallback(() => {
+    const s = stateRef.current;
+    if (s.alive || s.revived) return;
+    if (profile.coins < REVIVE_COST) return;
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    update((p) => ({ ...p, coins: p.coins - REVIVE_COST }));
+    s.alive = true;
+    s.revived = true;
+    s.started = false; // wait for next input so player can reorient
+    s.shieldCharges += 1; // a small grace gift
+    setView({ ...s });
+  }, [profile.coins, update]);
 
   // --- Render --------------------------------------------------------------
   return (
@@ -597,17 +622,25 @@ export default function GameScreen() {
               <View style={[styles.coinDot, { backgroundColor: colors.coin }]} />
               <Text style={styles.coinRowText}>+{view.coinsEarned} coins</Text>
             </View>
+            {!view.revived && profile.coins >= REVIVE_COST ? (
+              <Button
+                testID="game-over-revive-button"
+                label={`Continue · ${REVIVE_COST} coins`}
+                onPress={revive}
+                leading={
+                  <Ionicons name="refresh" size={18} color={colors.inverse} />
+                }
+              />
+            ) : null}
             <Button
               testID="game-over-restart-button"
               label="Play Again"
+              variant={!view.revived && profile.coins >= REVIVE_COST ? "secondary" : "primary"}
               onPress={restart}
             />
-            <Button
-              testID="game-over-home-button"
-              label="Home"
-              variant="secondary"
-              onPress={goHome}
-            />
+            <Pressable onPress={goHome} testID="game-over-home-button">
+              <Text style={styles.overlayLink}>Quit to menu</Text>
+            </Pressable>
           </View>
         </View>
       </Modal>

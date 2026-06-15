@@ -32,6 +32,9 @@ export const POINTS_PER_FOOD = 10;
 export const COINS_PER_FOOD = 1;
 export const COINS_PER_POWERUP = 5;
 
+// Coin-based one-shot revive on game over.
+export const REVIVE_COST = 25;
+
 // Power-up tuning.
 export const POWERUP_DURATION_MS = 6500; // how long the item stays on the board if uneaten
 export const POWERUP_SPAWN_CHANCE_PER_TICK = 0.012; // ~1.2% per tick
