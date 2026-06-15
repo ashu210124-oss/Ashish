@@ -1,0 +1,217 @@
+{
+  "theme": "Light",
+  "archetype": "Minimal Modern / High-End Indie (Archetype 1: Organic & Earthy)",
+  "global_rules": {
+    "aesthetic": "Clean, premium, restrained. Think Alto's Odyssey menus, Monument Valley. No harsh neon, no pixel art. Generous negative space.",
+    "icons": "lucide-react-native or similar premium line icons (stroke-width: 1.5).",
+    "corners": "Soft radii, generally 16px to 24px for large cards, fully rounded (9999px) for primary buttons."
+  },
+  "colors": {
+    "background": {
+      "main": "#F9F8F6",
+      "surface": "#FFFFFF",
+      "surface_elevated": "#FFFFFF",
+      "overlay": "rgba(28, 28, 30, 0.4)"
+    },
+    "text": {
+      "primary": "#1C1C1E",
+      "secondary": "#8E8E93",
+      "tertiary": "#C7C7CC",
+      "inverse": "#FFFFFF"
+    },
+    "accent": {
+      "primary": "#D86B52",
+      "primary_pressed": "#C05B44",
+      "coin": "#DFA05B"
+    },
+    "gameplay": {
+      "board_bg": "#F4F3F0",
+      "grid_lines": "rgba(28, 28, 30, 0.04)",
+      "snake_default": "#6B7F72",
+      "food_default": "#D86B52"
+    },
+    "powerups": {
+      "speed": "#DFA05B",
+      "slow": "#8CA0B3",
+      "double": "#B08B69",
+      "shield": "#9EABAA"
+    }
+  },
+  "typography": {
+    "pairing": "Playfair Display (Serif) + Outfit (Sans)",
+    "usage": {
+      "display": {
+        "fontFamily": "Playfair Display",
+        "weight": "700",
+        "size": "48px",
+        "letterSpacing": "-0.02em"
+      },
+      "h1": {
+        "fontFamily": "Playfair Display",
+        "weight": "600",
+        "size": "36px"
+      },
+      "h2": {
+        "fontFamily": "Outfit",
+        "weight": "600",
+        "size": "24px",
+        "letterSpacing": "-0.01em"
+      },
+      "body_large": {
+        "fontFamily": "Outfit",
+        "weight": "400",
+        "size": "18px"
+      },
+      "body": {
+        "fontFamily": "Outfit",
+        "weight": "400",
+        "size": "16px"
+      },
+      "label": {
+        "fontFamily": "Outfit",
+        "weight": "600",
+        "size": "12px",
+        "letterSpacing": "0.1em",
+        "textTransform": "uppercase"
+      },
+      "score": {
+        "fontFamily": "Playfair Display",
+        "weight": "700",
+        "size": "64px",
+        "letterSpacing": "-0.04em"
+      }
+    }
+  },
+  "spacing_scale": {
+    "base": "8px",
+    "2": "16px",
+    "3": "24px",
+    "4": "32px",
+    "5": "40px",
+    "6": "48px",
+    "8": "64px",
+    "12": "96px"
+  },
+  "components": {
+    "buttons": {
+      "primary": {
+        "bg": "accent.primary",
+        "text": "text.inverse",
+        "borderRadius": "9999px",
+        "padding": "16px 32px",
+        "shadow": "0px 8px 16px rgba(216, 107, 82, 0.2)"
+      },
+      "secondary": {
+        "bg": "background.surface",
+        "text": "text.primary",
+        "border": "1px solid rgba(28,28,30,0.1)",
+        "borderRadius": "9999px",
+        "padding": "16px 32px"
+      },
+      "icon": {
+        "bg": "background.surface",
+        "borderRadius": "50%",
+        "padding": "12px",
+        "shadow": "0px 4px 12px rgba(0,0,0,0.05)"
+      }
+    },
+    "cards": {
+      "default": {
+        "bg": "background.surface",
+        "borderRadius": "24px",
+        "padding": "24px",
+        "shadow": "0px 12px 32px rgba(0,0,0,0.04)"
+      }
+    },
+    "modals": {
+      "bottom_sheet": {
+        "bg": "background.surface",
+        "borderTopLeftRadius": "32px",
+        "borderTopRightRadius": "32px",
+        "padding": "32px 24px",
+        "shadow": "0px -8px 40px rgba(0,0,0,0.08)"
+      }
+    },
+    "d_pad": {
+      "container": "Positioned bottom center/right. 4 floating circular buttons.",
+      "button": {
+        "bg": "background.surface",
+        "size": "64px",
+        "borderRadius": "32px",
+        "shadow": "0px 8px 24px rgba(0,0,0,0.06)",
+        "iconColor": "text.secondary",
+        "active_bg": "background.main"
+      }
+    }
+  },
+  "gameplay_visuals": {
+    "snake": {
+      "style": "Rounded rectangular segments (border-radius: 40%).",
+      "head": "Slightly larger, pure color, subtle pulse animation.",
+      "body": "Slightly smaller, 5% opacity reduction per segment trailing.",
+      "shadow": "Drop shadow directly under head to separate from board."
+    },
+    "food": {
+      "style": "Perfect circle.",
+      "animation": "Gentle breathing scale (0.95 to 1.05) over 2 seconds."
+    },
+    "skins": [
+      { "id": "default", "name": "Sage", "color": "#6B7F72", "cost": 0 },
+      { "id": "ink", "name": "Obsidian", "color": "#1C1C1E", "cost": 100 },
+      { "id": "ghost", "name": "Ghost", "color": "rgba(255,255,255,0.8)", "border": "1px solid #C7C7CC", "cost": 250 },
+      { "id": "gold", "name": "Aurelia", "color": "#DFA05B", "cost": 500 },
+      { "id": "terra", "name": "Terracotta", "color": "#D86B52", "cost": 300 }
+    ],
+    "board": {
+      "margin": "16px",
+      "borderRadius": "24px",
+      "overflow": "hidden",
+      "border": "1px solid rgba(28,28,30,0.05)"
+    }
+  },
+  "screens": {
+    "Home": {
+      "layout": "Vertical stack. Top: Coins & Daily Reward icon. Center: Giant 'SNAKE' title in Playfair Display, with High Score underneath. Bottom: Large Primary Play Button, row of secondary icon buttons (Shop, Achievements, Stats, Settings).",
+      "motion": "Elements float in slowly from bottom on mount."
+    },
+    "Gameplay": {
+      "layout": "Top HUD: Current Score (large, center), Pause (top right). Middle: Game Canvas (aspect-ratio tailored to device). Bottom: Optional D-Pad (if enabled) + Active Powerup indicators (small pills).",
+      "gestures": "Swipe anywhere on screen overrides D-pad."
+    },
+    "PauseOverlay": {
+      "layout": "Glassmorphism background (blur). Center card: 'Paused' title, Resume (Primary), Restart (Secondary), Quit to Menu (Text link)."
+    },
+    "GameOver": {
+      "layout": "Bottom sheet or centered modal. Title 'Game Over'. Large Final Score. 'High Score!' badge if applicable. Coins earned (+ animation of coins adding to total). Buttons: Play Again (Primary), Home (Secondary)."
+    },
+    "Shop": {
+      "layout": "Grid (2 columns). Each cell shows skin preview, Name, and Coin cost. Locked skins are slightly desaturated. Selected skin has a subtle #1C1C1E border."
+    },
+    "Achievements": {
+      "layout": "Vertical list of cards. Card: Icon (left), Title & Desc (center), Progress Bar (bottom), Reward (right). Progress bar is muted grey with Terracotta fill."
+    },
+    "Stats": {
+      "layout": "Bento grid of metrics. Large card for 'Games Played', smaller squares for 'Highest Score', 'Avg Score', 'Food Eaten'."
+    },
+    "Settings": {
+      "layout": "List of rows. Row: Label (left), Toggle switch or Segmented Control (right). Difficulty selector: Easy/Med/Hard/Expert as segmented tabs."
+    }
+  },
+  "motion": {
+    "transitions": "Spring animations for all screen transitions (React Native Reanimated or standard Expo LayoutAnimation). Damping: 20, Stiffness: 90.",
+    "interactions": "Haptic feedback on every food eaten (light), wall collision (heavy), button press (selection).",
+    "haptics": "Use expo-haptics. impactAsync(ImpactFeedbackStyle.Light) for gameplay events."
+  },
+  "testing": {
+    "rules": "All interactive elements MUST have a data-testid attribute in kebab-case representing their role.",
+    "examples": [
+      "play-button",
+      "home-settings-button",
+      "dpad-up-button",
+      "pause-button",
+      "shop-skin-item-terra",
+      "settings-music-toggle",
+      "game-over-restart-button"
+    ]
+  }
+}
