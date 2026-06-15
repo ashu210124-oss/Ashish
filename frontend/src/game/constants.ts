@@ -1,5 +1,5 @@
 // Static game configuration: board size, skins, power-ups, achievements, difficulty.
-import type { Achievement, Difficulty, PowerUpKind, Skin } from "./types";
+import type { Achievement, Cell, Difficulty, Direction, MapVariant, PowerUpKind, Skin } from "./types";
 
 export const COLS = 15;
 export const ROWS = 22;
@@ -116,3 +116,83 @@ export const ACHIEVEMENTS: Achievement[] = [
     metric: "gamesPlayed",
   },
 ];
+
+// --- Board variants ---------------------------------------------------------
+// Each map defines obstacle cells, a safe initial snake-head position, and an
+// initial direction that won't immediately drive into an obstacle. Cell
+// coordinates are in the same grid space as the snake (0 <= x < COLS,
+// 0 <= y < ROWS).
+
+// Helper: build a rectangular obstacle from (x0,y0) inclusive to (x1,y1) inclusive.
+function rect(x0: number, y0: number, x1: number, y1: number): Cell[] {
+  const out: Cell[] = [];
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) out.push({ x, y });
+  }
+  return out;
+}
+
+export const MAPS: MapVariant[] = [
+  {
+    id: "open",
+    name: "Open",
+    description: "Classic — wide arena, no obstacles.",
+    obstacles: [],
+    spawn: { x: 7, y: 11 },
+    initialDirection: "right",
+  },
+  {
+    id: "pillars",
+    name: "Pillars",
+    description: "Four 2×2 pillars near each corner.",
+    obstacles: [
+      ...rect(3, 3, 4, 4),
+      ...rect(10, 3, 11, 4),
+      ...rect(3, 17, 4, 18),
+      ...rect(10, 17, 11, 18),
+    ],
+    spawn: { x: 7, y: 11 },
+    initialDirection: "right",
+  },
+  {
+    id: "cross",
+    name: "Cross",
+    description: "A plus-shaped obstacle in the center.",
+    obstacles: [
+      // vertical bar of the plus
+      { x: 7, y: 9 },
+      { x: 7, y: 10 },
+      { x: 7, y: 12 },
+      { x: 7, y: 13 },
+      // horizontal bar of the plus
+      { x: 5, y: 11 },
+      { x: 6, y: 11 },
+      { x: 7, y: 11 },
+      { x: 8, y: 11 },
+      { x: 9, y: 11 },
+    ],
+    spawn: { x: 2, y: 5 },
+    initialDirection: "right",
+  },
+  {
+    id: "tunnel",
+    name: "Tunnel",
+    description: "Two walls form a narrow tunnel through the middle.",
+    obstacles: [
+      // upper wall (gap in the middle, cols 6..8)
+      ...rect(0, 7, 5, 7),
+      ...rect(9, 7, 14, 7),
+      // lower wall (gap in the middle, cols 6..8)
+      ...rect(0, 14, 5, 14),
+      ...rect(9, 14, 14, 14),
+    ],
+    spawn: { x: 7, y: 11 },
+    initialDirection: "right",
+  },
+];
+
+export const DEFAULT_MAP_ID = "open";
+
+export function findMap(id: string): MapVariant {
+  return MAPS.find((m) => m.id === id) ?? MAPS[0];
+}

@@ -36,6 +36,7 @@ import {
   COINS_PER_POWERUP,
   COLS,
   DIFFICULTY_TICK_MS,
+  findMap,
   POINTS_PER_FOOD,
   POWERUP_DURATION_MS,
   POWERUP_EFFECT_MS,
@@ -51,6 +52,7 @@ import type {
   Cell,
   Direction,
   GameState,
+  MapVariant,
   PowerUpKind,
 } from "@/src/game/types";
 import { LEADERBOARD_MAX, todayKey, useProfile } from "@/src/state/profile";
@@ -65,20 +67,23 @@ const OPPOSITE: Record<Direction, Direction> = {
 
 const POWERUP_KINDS: PowerUpKind[] = ["speed", "slow", "double", "shield"];
 
-function makeInitialState(): GameState {
-  const cx = Math.floor(COLS / 2);
-  const cy = Math.floor(ROWS / 2);
+function makeInitialState(map: MapVariant): GameState {
+  const head = map.spawn;
+  const dir = map.initialDirection;
+  // Build snake of length 3 trailing behind the head along the opposite axis.
+  const dx = dir === "left" ? 1 : dir === "right" ? -1 : 0;
+  const dy = dir === "up" ? 1 : dir === "down" ? -1 : 0;
   const snake: Cell[] = [
-    { x: cx, y: cy },
-    { x: cx - 1, y: cy },
-    { x: cx - 2, y: cy },
+    { x: head.x, y: head.y },
+    { x: head.x + dx, y: head.y + dy },
+    { x: head.x + 2 * dx, y: head.y + 2 * dy },
   ];
   return {
     snake,
-    food: randomEmptyCell(snake, null),
+    food: randomEmptyCell(snake, null, map.obstacles),
     powerUp: null,
-    direction: "right",
-    nextDirection: "right",
+    direction: dir,
+    nextDirection: dir,
     score: 0,
     coinsEarned: 0,
     alive: true,
@@ -94,24 +99,26 @@ function makeInitialState(): GameState {
   };
 }
 
-function randomEmptyCell(snake: Cell[], food: Cell | null): Cell {
+function randomEmptyCell(snake: Cell[], food: Cell | null, obstacles: Cell[]): Cell {
   // Try random a bunch, then fall back to scanning. Snake is small so this
   // is fine; pathological cases (snake fills nearly the whole board) are
   // handled by the scan fallback.
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 80; i++) {
     const c = {
       x: Math.floor(Math.random() * COLS),
       y: Math.floor(Math.random() * ROWS),
     };
     if (!snake.some((s) => s.x === c.x && s.y === c.y) &&
-        !(food && food.x === c.x && food.y === c.y)) {
+        !(food && food.x === c.x && food.y === c.y) &&
+        !obstacles.some((o) => o.x === c.x && o.y === c.y)) {
       return c;
     }
   }
   for (let y = 0; y < ROWS; y++) {
     for (let x = 0; x < COLS; x++) {
       if (!snake.some((s) => s.x === x && s.y === y) &&
-          !(food && food.x === x && food.y === y)) {
+          !(food && food.x === x && food.y === y) &&
+          !obstacles.some((o) => o.x === x && o.y === y)) {
         return { x, y };
       }
     }
@@ -128,6 +135,11 @@ export default function GameScreen() {
     () => SKINS.find((s) => s.id === profile.selectedSkin) ?? SKINS[0],
     [profile.selectedSkin],
   );
+  const map: MapVariant = useMemo(
+    () => findMap(settings.mapVariant),
+    [settings.mapVariant],
+  );
+  const obstacles = map.obstacles;
 
   // --- Board sizing --------------------------------------------------------
   // Fit the board into both width and height. Reserves vertical space for
@@ -147,7 +159,7 @@ export default function GameScreen() {
   const boardH = cellSize * ROWS;
 
   // --- State ---------------------------------------------------------------
-  const stateRef = useRef<GameState>(makeInitialState());
+  const stateRef = useRef<GameState>(makeInitialState(map));
   const [view, setView] = useState<GameState>(stateRef.current);
   const tickHandle = useRef<ReturnType<typeof setTimeout> | null>(null);
   const finalizedRef = useRef(false); // ensure we update profile only once on death
@@ -250,6 +262,22 @@ export default function GameScreen() {
 
     const newHead: Cell = { x: nx, y: ny };
 
+    // Obstacle collision — treat same as a body hit: shield absorbs (no
+    // movement this tick), otherwise game over.
+    const obstacleHit = obstacles.some((o) => o.x === newHead.x && o.y === newHead.y);
+    if (obstacleHit) {
+      if (s.shieldCharges > 0) {
+        s.shieldCharges -= 1;
+        haptic("medium");
+        setView({ ...s, snake: [...s.snake] });
+        return;
+      }
+      s.alive = false;
+      haptic("error");
+      setView({ ...s });
+      return;
+    }
+
     // Determine if eating food now — to decide whether to drop the tail.
     const ateFood = s.food.x === newHead.x && s.food.y === newHead.y;
     const atePower =
@@ -283,7 +311,7 @@ export default function GameScreen() {
       s.score += points;
       s.foodEaten += 1;
       s.coinsEarned += COINS_PER_FOOD;
-      s.food = randomEmptyCell(newSnake, s.powerUp?.cell ?? null);
+      s.food = randomEmptyCell(newSnake, s.powerUp?.cell ?? null, obstacles);
       haptic("light");
     }
 
@@ -301,13 +329,13 @@ export default function GameScreen() {
       const kind = POWERUP_KINDS[Math.floor(Math.random() * POWERUP_KINDS.length)];
       s.powerUp = {
         kind,
-        cell: randomEmptyCell(newSnake, s.food),
+        cell: randomEmptyCell(newSnake, s.food, obstacles),
         expiresAt: now + POWERUP_DURATION_MS,
       } as ActivePowerUp;
     }
 
     setView({ ...s, snake: newSnake });
-  }, [haptic]);
+  }, [haptic, obstacles]);
 
   const scheduleTick = useCallback(() => {
     if (tickHandle.current) clearTimeout(tickHandle.current);
@@ -421,11 +449,11 @@ export default function GameScreen() {
   const restart = useCallback(() => {
     if (tickHandle.current) clearTimeout(tickHandle.current);
     finalize();
-    stateRef.current = makeInitialState();
+    stateRef.current = makeInitialState(map);
     finalizedRef.current = false;
     setView(stateRef.current);
     scheduleTick();
-  }, [scheduleTick, finalize]);
+  }, [scheduleTick, finalize, map]);
 
   const goHome = useCallback(() => {
     if (tickHandle.current) clearTimeout(tickHandle.current);
@@ -487,6 +515,23 @@ export default function GameScreen() {
           >
             {/* Grid lines (subtle) */}
             <GridOverlay cellSize={cellSize} />
+
+            {/* Obstacles (map-specific) */}
+            {obstacles.map((o, i) => (
+              <View
+                key={`obs-${o.x}-${o.y}-${i}`}
+                style={[
+                  styles.obstacle,
+                  {
+                    left: o.x * cellSize + cellSize * 0.06,
+                    top: o.y * cellSize + cellSize * 0.06,
+                    width: cellSize * 0.88,
+                    height: cellSize * 0.88,
+                    borderRadius: cellSize * 0.2,
+                  },
+                ]}
+              />
+            ))}
 
             {/* Food */}
             <View
@@ -830,6 +875,10 @@ const styles = StyleSheet.create({
   },
   snakeSeg: {
     position: "absolute",
+  },
+  obstacle: {
+    position: "absolute",
+    backgroundColor: "rgba(28, 28, 30, 0.78)",
   },
   food: {
     position: "absolute",

@@ -17,6 +17,7 @@ export interface Settings {
   vibrationOn: boolean;
   difficulty: Difficulty;
   swipeOnly: boolean; // if true, hide D-pad
+  mapVariant: string; // id of MapVariant from constants.MAPS
 }
 
 export interface Stats {
@@ -67,6 +68,7 @@ const DEFAULT_PROFILE: Profile = {
     vibrationOn: true,
     difficulty: "medium",
     swipeOnly: false,
+    mapVariant: "open",
   },
 };
 

@@ -18,10 +18,20 @@ All player state is local (AsyncStorage via `@/src/utils/storage`). No backend, 
 - Self-rescheduling `setTimeout` tick (50–200ms based on difficulty + progressive speed)
 - Four difficulty levels: Easy (200ms) → Medium (140) → Hard (100) → Expert (70)
 - Progressive speedup every 5 foods (×0.92 factor, min 0.55)
-- Snake never spawns inside itself; food never overlaps snake or active power-up
-- Body collision check excludes tail tip when growing (classic Snake)
+- Snake never spawns inside itself; food/power-ups never overlap snake or obstacles
+- Body / obstacle / wall collisions all death-by-default; shield charges absorb any single collision
 - Reverse-direction is blocked
 - Grace period: snake waits for first input before moving (no instant deaths)
+
+## Maps (selectable from Home chip row)
+| ID | Layout |
+|---|---|
+| **open**    | Classic, no obstacles |
+| **pillars** | Four 2×2 pillars near each corner |
+| **cross**   | Plus-shaped obstacle in the center (spawn shifted to top-left) |
+| **tunnel**  | Two horizontal walls forming a 3-cell-wide central tunnel |
+
+Each `MapVariant` defines obstacle cells, a safe head spawn, and an initial direction. `randomEmptyCell` excludes obstacles when placing food / power-ups. The selected map persists on `profile.settings.mapVariant` and applies to every game until changed.
 
 ## Power-ups (random ~1.2 % per tick spawn; despawn after 6.5 s)
 - **Speed**   ×1.6 tick rate for 6 s

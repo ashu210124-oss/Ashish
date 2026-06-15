@@ -50,3 +50,12 @@ export interface Achievement {
   reward: number;
   metric: "gamesPlayed" | "highestScore" | "totalFood" | "totalPowerups";
 }
+
+export interface MapVariant {
+  id: string;
+  name: string;
+  description: string;
+  obstacles: Cell[];
+  spawn: Cell;
+  initialDirection: Direction;
+}

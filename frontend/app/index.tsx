@@ -31,7 +31,7 @@ import * as Haptics from "expo-haptics";
 
 import { Button } from "@/src/components/Button";
 import { IconButton } from "@/src/components/IconButton";
-import { DAILY_REWARD_COINS, SKINS } from "@/src/game/constants";
+import { DAILY_REWARD_COINS, MAPS, SKINS } from "@/src/game/constants";
 import { todayKey, useProfile } from "@/src/state/profile";
 import { colors, fonts, radii, shadows, spacing } from "@/src/theme";
 
@@ -131,6 +131,47 @@ export default function HomeScreen() {
           <Text style={styles.subtitle} testID="home-high-score">
             High Score · {profile.stats.highestScore}
           </Text>
+        </Animated.View>
+
+        {/* Map chip row */}
+        <Animated.View
+          entering={FadeInUp.duration(500).delay(220)}
+          style={styles.mapBlock}
+        >
+          <Text style={styles.sectionEyebrow}>MAP</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.mapChipRow}
+            style={styles.mapChipRowScroller}
+            testID="home-map-chip-row"
+          >
+            {MAPS.map((m) => {
+              const active = profile.settings.mapVariant === m.id;
+              return (
+                <Pressable
+                  key={m.id}
+                  testID={`home-map-chip-${m.id}`}
+                  onPress={() => {
+                    void Haptics.selectionAsync();
+                    update((p) => ({
+                      ...p,
+                      settings: { ...p.settings, mapVariant: m.id },
+                    }));
+                  }}
+                  style={({ pressed }) => [
+                    styles.mapChip,
+                    active && styles.mapChipActive,
+                    pressed && { opacity: 0.85 },
+                  ]}
+                >
+                  <Text style={[styles.mapChipText, active && styles.mapChipTextActive]}>
+                    {m.name}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
         </Animated.View>
 
         {/* CTA */}
@@ -362,6 +403,52 @@ const styles = StyleSheet.create({
   ctaWrap: {
     paddingHorizontal: spacing.xl,
     marginBottom: spacing.xxl,
+  },
+  mapBlock: {
+    marginBottom: spacing.lg,
+    gap: spacing.sm,
+  },
+  sectionEyebrow: {
+    fontFamily: fonts.sans,
+    fontSize: 10,
+    fontWeight: "700",
+    color: colors.inkMuted,
+    letterSpacing: 1.6,
+    paddingHorizontal: spacing.xs,
+  },
+  mapChipRowScroller: {
+    height: 56,
+  },
+  mapChipRow: {
+    paddingHorizontal: spacing.xs,
+    gap: spacing.sm,
+    alignItems: "center",
+    height: 56,
+  },
+  mapChip: {
+    height: 36,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.pill,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  mapChipActive: {
+    backgroundColor: colors.ink,
+    borderColor: colors.ink,
+  },
+  mapChipText: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    fontWeight: "600",
+    color: colors.inkMuted,
+    letterSpacing: 0.2,
+  },
+  mapChipTextActive: {
+    color: colors.inverse,
   },
   menuRow: {
     flexDirection: "row",
